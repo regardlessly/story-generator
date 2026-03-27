@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digital Storybook — {{ story.outline.title }}</title>
+    <meta name="description"
+        content="An illustrated digital storybook: '{{ story.outline.title }}' — {{ story.outline.subtitle }}. Bilingual English/Chinese edition." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* ── Design Tokens ─────────────────────────────────────────── */
+        :root {
+            --bg: #1a140a;
+            --page-bg: #1f1811;
+            --text: #d6d0c8;
+            --accent: #fbbf24;
+            --accent-lt: #d97706;
+            --header-bg: #1a140a;
+            --btn-bg: #b45309;
+            --btn-hover: #d97706;
+            --accent-pale: rgba(251, 191, 36, 0.08);
+            --muted: rgba(214, 208, 200, 0.6);
+            --font-size: 22px;
+            --line-height: 1.85;
+            --page-min-h: 60vh;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: Georgia, 'Noto Serif SC', serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .lang-toggle {
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.6);
+            color: #fff;
+            padding: 8px 14px;
+            font-size: 15px;
+            font-family: Georgia, 'Noto Serif SC', serif;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background .2s;
+            white-space: nowrap;
+        }
+        .lang-toggle:hover { background: rgba(251,191,36,0.2); }
+
+        .header {
+            background: var(--header-bg);
+            padding: 14px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid rgba(251,191,36,0.15);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header-title { font-size: 22px; color: #e2e8f0; white-space: nowrap; }
+        .header-title a { color: inherit; text-decoration: none; transition: opacity .2s; }
+        .header-title a:hover { opacity: 0.75; }
+
+        .font-controls { display: flex; align-items: center; gap: 10px; }
+        .font-label { font-size: 16px; color: rgba(255,255,255,0.75); white-space: nowrap; }
+        .font-btn {
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.6);
+            color: #fff;
+            width: 44px; height: 44px;
+            font-size: 20px;
+            font-family: Georgia, serif;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background .15s;
+        }
+        .font-btn:hover { background: rgba(251,191,36,0.3); }
+
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 32px 20px 48px;
+        }
+        .book {
+            width: 100%;
+            max-width: 820px;
+            background: var(--page-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+        .page { display: none; min-height: var(--page-min-h); animation: fadeIn .35s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+        /* ── Cover ─────────────────────────────────────────────────── */
+        .cover { display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-height:var(--page-min-h); padding:60px 48px; background:linear-gradient(180deg,#2e1a0a 0%,var(--page-bg) 100%); }
+        .cover.active { display:flex; }
+        .cover-art { width:calc(100% + 96px); margin-left:-48px; margin-right:-48px; margin-bottom:32px; overflow:hidden; aspect-ratio:1/1; }
+        .cover-art img { width:100%; height:100%; object-fit:cover; display:block; }
+        .cover-title { font-size:52px; color:#fde68a; margin-bottom:16px; text-shadow:2px 3px 10px rgba(0,0,0,0.6); }
+        .cover-subtitle { font-size:20px; font-style:italic; color:rgba(253,230,138,0.7); margin-bottom:32px; max-width:480px; line-height:1.5; }
+        .cover-byline { font-size:18px; color:rgba(253,230,138,0.45); border-top:1px solid rgba(253,230,138,0.2); padding-top:20px; margin-top:4px; width:100%; max-width:400px; }
+        .start-btn { margin-top:32px; background:var(--btn-bg); color:#fff; border:none; padding:18px 48px; font-size:22px; font-family:Georgia,serif; cursor:pointer; border-radius:8px; transition:background .2s; }
+        .start-btn:hover { background:var(--btn-hover); }
+
+        /* ── Table of Contents ─────────────────────────────────────── */
+        .toc-page { padding:48px 52px; }
+        .toc-page h2 { font-size:32px; color:var(--accent); border-bottom:2px solid var(--accent-lt); padding-bottom:14px; margin-bottom:32px; }
+        .toc-list { list-style:none; }
+        .toc-list li { margin-bottom:6px; }
+        .toc-list a { display:flex; align-items:center; gap:14px; color:var(--text); text-decoration:none; font-size:19px; padding:13px 16px; border-radius:8px; transition:background .2s, color .2s; line-height:1.3; }
+        .toc-list a:hover { background:var(--accent-pale); color:var(--accent); }
+        .toc-num { font-size:14px; color:var(--accent-lt); min-width:28px; text-align:right; font-style:italic; }
+        .toc-icon { font-size:22px; }
+
+        /* ── Chapter pages ─────────────────────────────────────────── */
+        .story-page { padding:48px 52px; }
+        .chapter-header { margin-bottom:28px; }
+        .chapter-label { font-size:16px; text-transform:uppercase; letter-spacing:4px; color:var(--accent-lt); margin-bottom:6px; }
+        .chapter-title { font-size:32px; color:#fde68a; }
+        .chapter-art { margin:22px -52px; aspect-ratio:1/1; overflow:hidden; position:relative; }
+        .chapter-art img { width:100%; height:100%; object-fit:cover; display:block; }
+        .story-text { font-size:var(--font-size); line-height:var(--line-height); color:var(--text); }
+        .story-text p { margin-bottom:22px; }
+        .story-text p:last-child { margin-bottom:0; }
+        .story-quote { border-left:4px solid var(--accent); padding:16px 24px; margin:24px 0; font-style:italic; font-size:calc(var(--font-size)+1px); line-height:1.95; padding-left:26px; color:var(--text); }
+
+        /* ── End page ──────────────────────────────────────────────── */
+        .end-page { display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-height:var(--page-min-h); padding:60px 52px; }
+        .end-page.active { display:flex; }
+        .end-art { width:calc(100%+104px); margin-left:-52px; margin-right:-52px; margin-bottom:28px; overflow:hidden; aspect-ratio:1/1; box-shadow:0 4px 20px rgba(0,0,0,0.18); }
+        .end-art img { width:100%; height:100%; object-fit:cover; display:block; }
+        .end-title { font-size:46px; color:var(--accent); margin-bottom:24px; }
+        .end-text { font-size:var(--font-size); line-height:var(--line-height); color:var(--muted); max-width:600px; font-style:italic; }
+        .end-quote { margin-top:32px; font-size:calc(var(--font-size)+2px); color:var(--accent); font-style:normal; font-weight:bold; border-top:2px solid var(--accent-lt); border-bottom:2px solid var(--accent-lt); padding:20px 0; width:100%; max-width:560px; line-height:1.5; }
+        .restart-btn { margin-top:40px; background:rgba(251,191,36,0.15); border:2px solid rgba(251,191,36,0.6); color:#fde68a; padding:16px 40px; font-size:20px; font-family:Georgia,serif; cursor:pointer; border-radius:8px; transition:background .2s; }
+        .restart-btn:hover { background:rgba(251,191,36,0.25); }
+
+        /* ── Progress & Navigation ─────────────────────────────────── */
+        .progress-area { max-width:820px; width:100%; margin-top:20px; padding:0 4px; }
+        .page-label { font-size:17px; color:var(--muted); text-align:center; margin-bottom:8px; }
+        .progress-bar { width:100%; height:8px; background:rgba(251,191,36,0.1); border-radius:4px; overflow:hidden; }
+        .progress-fill { height:100%; background:var(--accent-lt); border-radius:4px; transition:width .4s ease; }
+        .navigation { max-width:820px; width:100%; display:flex; gap:14px; margin-top:22px; padding:0 4px; }
+        .nav-btn { flex:1; background:var(--btn-bg); color:#fff; border:none; padding:20px 16px; font-size:20px; font-family:Georgia,serif; cursor:pointer; border-radius:8px; transition:background .2s; }
+        .nav-btn:hover { background:var(--btn-hover); }
+        .nav-btn:disabled { background:#3a3020; cursor:not-allowed; }
+        .tts-btn { background:#92400e; color:#fff; border:none; padding:20px 24px; font-size:19px; font-family:Georgia,serif; cursor:pointer; border-radius:8px; transition:background .2s; white-space:nowrap; }
+        .tts-btn:hover { background:#78350f; }
+        .tts-btn.speaking { background:#92400e; }
+
+        /* ── Responsive ────────────────────────────────────────────── */
+        @media (max-width:768px) {
+            .header { flex-wrap:wrap; padding:12px 16px; gap:10px; }
+            .header-title { font-size:20px; white-space:normal; min-width:0; flex-shrink:1; }
+            .font-controls { gap:8px; flex-wrap:wrap; }
+            .font-btn { width:38px; height:38px; font-size:17px; }
+            .lang-toggle { padding:6px 12px; font-size:14px; }
+            .main { padding:20px 10px 32px; }
+            .story-page { padding:28px 20px; }
+            .toc-page { padding:28px 20px; }
+            .cover { padding:40px 20px; }
+            .cover-title { font-size:36px; }
+            .cover-subtitle { font-size:17px; }
+            .chapter-header { margin-bottom:20px; }
+            .chapter-label { font-size:14px; letter-spacing:3px; }
+            .chapter-title { font-size:24px; }
+            .toc-list a { font-size:18px; padding:12px 14px; }
+            .navigation { flex-wrap:wrap; gap:10px; margin-top:16px; }
+            .nav-btn { font-size:17px; padding:14px 10px; flex:1 1 calc(50%-10px); min-width:0; }
+            .tts-btn { font-size:16px; padding:14px 16px; flex:1 1 100%; order:-1; }
+            .start-btn { font-size:19px; padding:16px 36px; }
+            .end-page { padding:40px 20px; }
+            .end-title { font-size:32px; }
+            .story-quote { padding:14px 18px; margin:20px 0; font-size:var(--font-size); }
+            .chapter-art { margin:16px -20px; aspect-ratio:1/1; overflow:hidden; position:relative; }
+            .end-art { width:calc(100%+40px); margin-left:-20px; margin-right:-20px; }
+            .cover-art { width:calc(100%+40px); margin-left:-20px; margin-right:-20px; }
+        }
+        @media (max-width:480px) {
+            .header { padding:10px 12px; }
+            .header-title { font-size:17px; width:100%; text-align:center; }
+            .font-controls { width:100%; justify-content:center; }
+            .cover-title { font-size:30px; }
+            .story-page { padding:24px 16px; }
+            .toc-page { padding:24px 16px; }
+            .cover { padding:32px 16px; }
+            .toc-list a { font-size:16px; padding:10px 10px; gap:8px; }
+            .toc-num { min-width:42px; font-size:15px; }
+            .nav-btn { font-size:16px; padding:12px 8px; }
+        }
+
+        .ambient-bg {
+            position:fixed; inset:0; z-index:-1;
+            background:
+                radial-gradient(ellipse at 20% 80%,rgba(217,119,6,0.06) 0%,transparent 50%),
+                radial-gradient(ellipse at 80% 20%,rgba(251,191,36,0.04) 0%,transparent 50%),
+                radial-gradient(ellipse at 50% 50%,rgba(180,83,9,0.05) 0%,transparent 60%);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="ambient-bg"></div>
+
+    <header class="header">
+        <span class="header-title"><a href="/">📖 <span data-en="Digital Storybook" data-zh="数字故事书">Digital Storybook</span></a></span>
+        <div class="font-controls">
+            <button class="lang-toggle" onclick="toggleLang()" title="Switch language" aria-label="Toggle language">🌐 中文</button>
+            <span class="font-label" data-en="Text Size:" data-zh="字号：">Text Size:</span>
+            <button class="font-btn" onclick="adjustFont(-2)" title="Smaller text" aria-label="Decrease font size">A−</button>
+            <button class="font-btn" onclick="adjustFont(2)" title="Larger text" aria-label="Increase font size">A+</button>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="book">
+
+            <!-- PAGE 0: COVER -->
+            <div class="page cover active" id="page-0">
+                {% if story.image_filenames.get('cover') %}
+                <div class="cover-art"><img src="/output/images/{{ story.image_filenames['cover'] }}" alt="Cover illustration for {{ story.outline.title }}" /></div>
+                {% endif %}
+                <h1 class="cover-title">{{ story.outline.title }}</h1>
+                <p class="cover-subtitle">{{ story.outline.subtitle }}</p>
+                <p class="cover-byline">{{ story.outline.byline }}</p>
+                <button class="start-btn" onclick="goToPage(1)">Begin Reading →</button>
+            </div>
+
+            <!-- PAGE 1: TABLE OF CONTENTS -->
+            <div class="page toc-page" id="page-1">
+                <h2>Contents</h2>
+                <ul class="toc-list">
+                    {% for ch in story.chapters %}
+                    <li><a href="#" onclick="goToPage({{ loop.index + 1 }});return false;"><span class="toc-num">Ch.{{ ch.number }}</span><span class="toc-icon">{{ ch.emoji }}</span> {{ ch.title }}</a></li>
+                    {% endfor %}
+                    <li><a href="#" onclick="goToPage({{ story.chapters|length + 2 }});return false;"><span class="toc-num">End</span><span class="toc-icon">🔮</span> Reflections</a></li>
+                </ul>
+            </div>
+
+            <!-- CHAPTER PAGES -->
+            {% for ch in story.chapters %}
+            <div class="page story-page" id="page-{{ loop.index + 1 }}">
+                <div class="chapter-header">
+                    <p class="chapter-label">Chapter {{ ch.number }}</p>
+                    <h2 class="chapter-title">{{ ch.title }}</h2>
+                </div>
+                {% set ch_key = 'ch' ~ ch.number %}
+                {% if story.image_filenames.get(ch_key) %}
+                <div class="chapter-art"><img src="/output/images/{{ story.image_filenames[ch_key] }}" alt="Illustration for chapter {{ ch.number }}: {{ ch.title }}" /></div>
+                {% endif %}
+                <div class="story-text">
+                    {% for para in ch.paragraphs %}
+                    <p>{{ para }}</p>
+                    {% endfor %}
+                    {% if ch.quote %}
+                    <div class="story-quote">{{ ch.quote }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- END PAGE: REFLECTIONS -->
+            <div class="page end-page" id="page-{{ story.chapters|length + 2 }}">
+                {% if story.image_filenames.get('end') %}
+                <div class="end-art"><img src="/output/images/{{ story.image_filenames['end'] }}" alt="Reflections illustration" /></div>
+                {% endif %}
+                <h2 class="end-title">The End</h2>
+                <p class="end-text">{{ story.end_text }}</p>
+                {% if story.end_quote %}
+                <p class="end-quote">"{{ story.end_quote }}"</p>
+                {% endif %}
+                <button class="restart-btn" onclick="goToPage(0)">↩ Read Again</button>
+            </div>
+
+        </div>
+
+        <div class="progress-area">
+            <p class="page-label" id="pageLabel">Page 1 of {{ story.chapters|length + 3 }}</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width:{{ (1 / (story.chapters|length + 3) * 100)|round(1) }}%"></div>
+            </div>
+        </div>
+
+        <nav class="navigation" aria-label="Page navigation">
+            <button id="prevBtn" class="nav-btn" onclick="prevPage()" disabled>← Previous</button>
+            <button id="ttsBtn" class="tts-btn" onclick="toggleSpeech()">🔊 Read Aloud</button>
+            <button id="nextBtn" class="nav-btn" onclick="nextPage()">Next →</button>
+        </nav>
+
+    </main>
+
+    <script>
+        'use strict';
+
+        // ── Translation data (embedded) ──────────────────────────────
+        const TRANSLATIONS = {{ translations_json|safe }};
+
+        let current = 0;
+        let isSpeaking = false;
+        let currentLang = localStorage.getItem('storybook-lang') || 'en';
+
+        const originalHTML = {};
+        const pages = document.querySelectorAll('.page');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const ttsBtn = document.getElementById('ttsBtn');
+        const pageLabel = document.getElementById('pageLabel');
+        const progressFill = document.getElementById('progressFill');
+
+        function goToPage(n) {
+            if (n < 0 || n >= pages.length) return;
+            pages[current].classList.remove('active');
+            current = n;
+            pages[current].classList.add('active');
+            updateUI();
+            stopSpeech();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function nextPage() { goToPage(current + 1); }
+        function prevPage() { goToPage(current - 1); }
+
+        function updateUI() {
+            prevBtn.disabled = (current === 0);
+            nextBtn.disabled = (current === pages.length - 1);
+            const ui = TRANSLATIONS.ui[currentLang];
+            pageLabel.textContent = ui.pageLabel.replace('{cur}', current + 1).replace('{total}', pages.length);
+            const pct = ((current + 1) / pages.length) * 100;
+            progressFill.style.width = pct + '%';
+        }
+
+        function adjustFont(delta) {
+            const root = document.documentElement;
+            const cur = parseFloat(getComputedStyle(root).getPropertyValue('--font-size')) || 22;
+            const next = Math.min(38, Math.max(16, cur + delta));
+            root.style.setProperty('--font-size', next + 'px');
+        }
+
+        function getPageText() {
+            const page = pages[current];
+            const selectors = ['.chapter-title', '.story-text p', '.story-quote', '.end-text', '.end-quote', '.cover-title', '.cover-subtitle'];
+            const parts = [];
+            selectors.forEach(sel => {
+                page.querySelectorAll(sel).forEach(el => {
+                    const txt = el.innerText.trim();
+                    if (txt) parts.push(txt);
+                });
+            });
+            return parts.join('. ');
+        }
+
+        /* ── Smart Voice Selection ──────────────────────────── */
+        let cachedVoices = { en: null, zh: null };
+        function getBestVoice(lang) {
+            if (cachedVoices[lang]) return cachedVoices[lang];
+            const voices = speechSynthesis.getVoices();
+            if (!voices.length) return null;
+            const langPrefix = lang === 'zh' ? 'zh' : 'en';
+            const enPriority = ['Google US English','Google UK English Female','Samantha','Karen','Daniel'];
+            const zhPriority = ['Google 普通话（中国大陆）','Microsoft Xiaoxiao Online','Ting-Ting'];
+            const priority = lang === 'zh' ? zhPriority : enPriority;
+            for (const name of priority) { const v = voices.find(v => v.name === name); if (v) { cachedVoices[lang]=v; return v; } }
+            const fb = voices.find(v => v.lang.startsWith(langPrefix));
+            if (fb) cachedVoices[lang]=fb;
+            return fb || null;
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = () => { cachedVoices={en:null,zh:null}; };
+        }
+
+        function toggleSpeech() {
+            if (isSpeaking) { stopSpeech(); return; }
+            if (!('speechSynthesis' in window)) { alert('TTS not supported.'); return; }
+            const text = getPageText();
+            if (!text) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = currentLang === 'zh' ? 'zh-CN' : 'en-US';
+            utter.rate = currentLang === 'zh' ? 0.92 : 0.88;
+            utter.pitch = 1.0;
+            const voice = getBestVoice(currentLang);
+            if (voice) utter.voice = voice;
+            utter.onend = onSpeechEnd;
+            utter.onerror = onSpeechEnd;
+            speechSynthesis.speak(utter);
+            isSpeaking = true;
+            const ui = TRANSLATIONS.ui[currentLang];
+            ttsBtn.textContent = ui.ttsStop;
+            ttsBtn.classList.add('speaking');
+        }
+        function stopSpeech() { if (window.speechSynthesis) speechSynthesis.cancel(); onSpeechEnd(); }
+        function onSpeechEnd() {
+            isSpeaking = false;
+            const ui = TRANSLATIONS.ui[currentLang];
+            ttsBtn.textContent = ui.ttsBtn;
+            ttsBtn.classList.remove('speaking');
+        }
+
+        function toggleLang() { setLang(currentLang === 'en' ? 'zh' : 'en'); }
+
+        function setLang(lang) {
+            currentLang = lang;
+            localStorage.setItem('storybook-lang', lang);
+            document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+            document.documentElement.dataset.lang = lang;
+
+            const ui = TRANSLATIONS.ui[lang];
+            document.querySelector('.lang-toggle').textContent = ui.langBtn;
+            document.querySelector('[data-en="Digital Storybook"]').textContent = lang === 'en' ? 'Digital Storybook' : '数字故事书';
+            document.querySelector('[data-en="Text Size:"]').textContent = ui.textSizeLabel;
+            prevBtn.textContent = ui.prevBtn;
+            nextBtn.textContent = ui.nextBtn;
+            if (!isSpeaking) ttsBtn.textContent = ui.ttsBtn;
+            updateUI();
+
+            pages.forEach(page => {
+                const pageId = page.id;
+                const trans = TRANSLATIONS[pageId];
+                if (!trans) return;
+
+                if (!originalHTML[pageId]) {
+                    originalHTML[pageId] = {};
+                    const t = trans.en;
+                    for (const sel in t) {
+                        const el = page.querySelector(sel);
+                        if (el) originalHTML[pageId][sel] = el.innerHTML;
+                    }
+                }
+
+                const data = trans[lang];
+                if (!data) return;
+
+                for (const sel in data) {
+                    const el = page.querySelector(sel);
+                    if (!el) continue;
+
+                    if (sel === '.toc-list' && Array.isArray(data[sel])) {
+                        const items = el.querySelectorAll('li a');
+                        const names = data[sel];
+                        items.forEach((a, i) => {
+                            if (i < names.length) {
+                                const spans = a.querySelectorAll('span');
+                                const existingSpans = Array.from(spans).map(s => s.outerHTML).join('');
+                                a.innerHTML = existingSpans + ' ' + names[i];
+                            }
+                        });
+                        continue;
+                    }
+
+                    const val = data[sel];
+                    if (val === null) {
+                        if (lang === 'en' && originalHTML[pageId] && originalHTML[pageId][sel]) {
+                            el.innerHTML = originalHTML[pageId][sel];
+                        }
+                        continue;
+                    }
+                    if (typeof val === 'string' && (val.includes('<') || val.includes('&'))) {
+                        el.innerHTML = val;
+                    } else {
+                        el.textContent = val;
+                    }
+                }
+
+                if (lang === 'en') {
+                    for (const sel in originalHTML[pageId]) {
+                        if (!data || data[sel] === undefined) {
+                            const el = page.querySelector(sel);
+                            if (el) el.innerHTML = originalHTML[pageId][sel];
+                        }
+                    }
+                }
+            });
+            stopSpeech();
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') nextPage();
+            if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevPage();
+        });
+
+        if (currentLang !== 'en') setLang(currentLang);
+        updateUI();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,17 @@
+[
+  {"name": "Science Fiction", "description": "Stories exploring technology, space, time, and the future of humanity"},
+  {"name": "Fable", "description": "Short allegorical tales with animal characters or moral lessons"},
+  {"name": "Mystery", "description": "Stories centered on solving a puzzle, crime, or unexplained event"},
+  {"name": "Adventure", "description": "Action-driven quests through dangerous lands or uncharted territory"},
+  {"name": "Fantasy", "description": "Stories with magic, mythical creatures, and imagined worlds"},
+  {"name": "Horror", "description": "Tales of dread, the supernatural, and the darkness within"},
+  {"name": "Historical Fiction", "description": "Stories set in a real historical period, blending fact and imagination"},
+  {"name": "Mythology", "description": "Tales inspired by ancient myths, gods, and legendary heroes"},
+  {"name": "Romance", "description": "Love stories — tender, tragic, or transformative"},
+  {"name": "Satire", "description": "Stories that use humor and irony to critique society or human nature"},
+  {"name": "Gothic", "description": "Dark, atmospheric tales of decay, madness, and haunted places"},
+  {"name": "Folktale", "description": "Traditional stories passed down through generations, rich with cultural wisdom"},
+  {"name": "Dystopian", "description": "Stories set in oppressive, controlled societies of the future"},
+  {"name": "Philosophical", "description": "Stories that explore deep questions about existence, morality, and meaning"},
+  {"name": "Survival", "description": "Stories of individuals enduring extreme conditions against all odds"}
+]

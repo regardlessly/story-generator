@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Story Generator</title>
+    <style>
+        :root {
+            --bg: #0f0a05;
+            --card-bg: #1a140a;
+            --text: #d6d0c8;
+            --accent: #fbbf24;
+            --accent-lt: #d97706;
+            --muted: rgba(214,208,200,0.5);
+            --btn-bg: #b45309;
+            --btn-hover: #d97706;
+            --green: #22c55e;
+            --red: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Georgia, 'Noto Serif SC', serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+        h1 { font-size: 42px; color: #fde68a; margin-bottom: 8px; text-align: center; }
+        .subtitle { font-size: 18px; color: var(--muted); margin-bottom: 40px; text-align: center; font-style: italic; }
+        .container { max-width: 780px; width: 100%; }
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 36px 40px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .card h2 { font-size: 24px; color: var(--accent); margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            color: var(--accent-lt);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 13px;
+        }
+        .form-group select, .form-group input[type="number"] {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 17px;
+            font-family: Georgia, serif;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(251,191,36,0.2);
+            color: var(--text);
+            border-radius: 8px;
+            outline: none;
+            transition: border-color .2s;
+        }
+        .form-group select:focus, .form-group input:focus { border-color: var(--accent); }
+        .form-group select option { background: #1a140a; color: var(--text); }
+
+        .form-row { display: flex; gap: 16px; }
+        .form-row .form-group { flex: 1; }
+
+        .checkbox-group { display: flex; gap: 24px; margin-top: 16px; }
+        .checkbox-group label {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 15px; color: var(--text); cursor: pointer;
+            text-transform: none; letter-spacing: 0;
+        }
+        .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+
+        .btn-row { display: flex; gap: 14px; margin-top: 24px; flex-wrap: wrap; }
+        .btn {
+            flex: 1;
+            padding: 18px 24px;
+            font-size: 20px;
+            font-family: Georgia, serif;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background .2s, transform .1s;
+            min-width: 160px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--btn-bg); color: #fff; }
+        .btn-primary:hover { background: var(--btn-hover); }
+        .btn-surprise {
+            background: rgba(251,191,36,0.15);
+            border: 2px solid rgba(251,191,36,0.5);
+            color: #fde68a;
+        }
+        .btn-surprise:hover { background: rgba(251,191,36,0.25); }
+        .btn-batch {
+            background: rgba(34,197,94,0.15);
+            border: 2px solid rgba(34,197,94,0.5);
+            color: #86efac;
+        }
+        .btn-batch:hover { background: rgba(34,197,94,0.25); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-sm { padding: 10px 18px; font-size: 16px; flex: none; min-width: auto; }
+
+        /* ── Queue Dashboard ────────────────────── */
+        .queue-section { display: none; }
+        .queue-section.visible { display: block; }
+
+        .queue-stats {
+            display: flex; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .stat-box {
+            flex: 1; min-width: 100px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 8px; padding: 14px 16px; text-align: center;
+        }
+        .stat-num { font-size: 32px; font-weight: bold; }
+        .stat-num.green { color: var(--green); }
+        .stat-num.amber { color: var(--accent); }
+        .stat-num.red { color: var(--red); }
+        .stat-num.blue { color: #60a5fa; }
+        .stat-label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+        .job-list { margin-top: 16px; }
+        .job-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(251,191,36,0.08);
+        }
+        .job-item:last-child { border-bottom: none; }
+        .job-badge {
+            font-size: 12px; padding: 4px 10px; border-radius: 12px;
+            text-transform: uppercase; letter-spacing: 1px; font-weight: bold;
+            white-space: nowrap;
+        }
+        .badge-queued { background: rgba(96,165,250,0.2); color: #93bbfd; }
+        .badge-active { background: rgba(251,191,36,0.2); color: var(--accent); }
+        .badge-complete { background: rgba(34,197,94,0.2); color: #86efac; }
+        .badge-failed { background: rgba(239,68,68,0.2); color: #fca5a5; }
+        .job-title { flex: 1; font-size: 16px; }
+        .job-title a { color: var(--accent); text-decoration: none; }
+        .job-title a:hover { text-decoration: underline; }
+        .job-status-detail { font-size: 13px; color: var(--muted); }
+
+        /* ── Library ────────────────────── */
+        .stories-list { margin-top: 8px; }
+        .story-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid rgba(251,191,36,0.1);
+        }
+        .story-item:last-child { border-bottom: none; }
+        .story-item-title { font-size: 18px; color: var(--text); }
+        .story-item-sub { font-size: 14px; color: var(--muted); font-style: italic; }
+        .story-item a {
+            color: var(--accent); text-decoration: none; font-size: 16px;
+            padding: 8px 16px; border: 1px solid var(--accent-lt);
+            border-radius: 6px; transition: background .2s; white-space: nowrap;
+        }
+        .story-item a:hover { background: rgba(251,191,36,0.15); }
+
+        .error-msg { color: var(--red); font-size: 16px; margin-top: 12px; }
+
+        /* ── Live Log ────────────────────── */
+        .log-panel {
+            background: #0d0907;
+            border: 1px solid rgba(251,191,36,0.15);
+            border-radius: 8px;
+            padding: 0;
+            margin-top: 16px;
+            max-height: 400px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .log-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 16px;
+            background: rgba(251,191,36,0.05);
+            border-bottom: 1px solid rgba(251,191,36,0.1);
+            cursor: pointer;
+        }
+        .log-header h3 { font-size: 14px; color: var(--accent-lt); margin: 0; text-transform: uppercase; letter-spacing: 2px; }
+        .log-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 1.5s infinite; }
+        .log-dot.idle { background: var(--muted); animation: none; }
+        @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+        .log-body {
+            overflow-y: auto;
+            max-height: 350px;
+            padding: 8px 0;
+            font-family: 'SF Mono', 'Menlo', 'Consolas', monospace;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .log-line {
+            padding: 1px 16px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .log-line:hover { background: rgba(255,255,255,0.03); }
+        .log-time { color: rgba(255,255,255,0.25); margin-right: 8px; }
+        .log-job { color: #60a5fa; margin-right: 8px; }
+        .log-msg { color: rgba(214,208,200,0.8); }
+        .log-msg.error { color: #fca5a5; }
+        .log-msg.warn { color: #fde68a; }
+
+        @media (max-width: 600px) {
+            .form-row { flex-direction: column; gap: 0; }
+            .btn-row { flex-direction: column; }
+            .btn { min-width: auto; }
+            .queue-stats { gap: 8px; }
+            .stat-box { min-width: 70px; padding: 10px 8px; }
+            .stat-num { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>📖 Story Generator</h1>
+    <p class="subtitle">Generate illustrated, bilingual storybooks with AI</p>
+
+    <div class="container">
+        <!-- Generator Form -->
+        <div class="card" id="formCard">
+            <h2>Create Stories</h2>
+            <form id="genForm" onsubmit="return false;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Genre (optional)</label>
+                        <select id="genre">
+                            <option value="">Random</option>
+                            <option>Science Fiction</option>
+                            <option>Fable</option>
+                            <option>Mystery</option>
+                            <option>Adventure</option>
+                            <option>Fantasy</option>
+                            <option>Horror</option>
+                            <option>Historical Fiction</option>
+                            <option>Mythology</option>
+                            <option>Romance</option>
+                            <option>Satire</option>
+                            <option>Gothic</option>
+                            <option>Folktale</option>
+                            <option>Dystopian</option>
+                            <option>Philosophical</option>
+                            <option>Survival</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Chapters</label>
+                        <input type="number" id="chapters" min="4" max="12" placeholder="Random (4-10)">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Batch Size (for overnight runs)</label>
+                        <input type="number" id="batchCount" min="1" max="50" value="5" placeholder="5">
+                    </div>
+                </div>
+                <div class="checkbox-group">
+                    <label><input type="checkbox" id="skipImages"> Skip images</label>
+                    <label><input type="checkbox" id="skipTranslation"> Skip translation</label>
+                </div>
+                <div class="btn-row">
+                    <button class="btn btn-surprise" onclick="generateSingle(true)">🎲 Surprise Me</button>
+                    <button class="btn btn-primary" onclick="generateSingle(false)">Generate 1 Story</button>
+                    <button class="btn btn-batch" onclick="generateBatch()">🌙 Generate Batch</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Queue Dashboard -->
+        <div class="card queue-section" id="queueSection">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="margin-bottom:0;">Queue Dashboard</h2>
+                <button class="btn btn-sm btn-surprise" onclick="generateMore()">+ Add More</button>
+            </div>
+            <div class="queue-stats">
+                <div class="stat-box"><div class="stat-num blue" id="statQueued">0</div><div class="stat-label">Queued</div></div>
+                <div class="stat-box"><div class="stat-num amber" id="statActive">0</div><div class="stat-label">Active</div></div>
+                <div class="stat-box"><div class="stat-num green" id="statDone">0</div><div class="stat-label">Done</div></div>
+                <div class="stat-box"><div class="stat-num red" id="statFailed">0</div><div class="stat-label">Failed</div></div>
+            </div>
+            <div class="job-list" id="jobList"></div>
+            <p class="error-msg" id="queueError" style="display:none;"></p>
+            <div class="log-panel">
+                <div class="log-header" onclick="document.getElementById('logBody').style.display=document.getElementById('logBody').style.display==='none'?'block':'block'">
+                    <h3><span class="log-dot" id="logDot"></span> Live Log</h3>
+                </div>
+                <div class="log-body" id="logBody"></div>
+            </div>
+        </div>
+
+        <!-- Library -->
+        <div class="card" id="storiesCard">
+            <h2>📚 Library</h2>
+            <div class="stories-list" id="storiesList">
+                <p style="color:var(--muted); font-style:italic;">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STATUS_MAP = {
+            'queued':             { label: 'Queued',                 badge: 'queued' },
+            'generating_seed':    { label: 'Crafting seed...',       badge: 'active' },
+            'generating_outline': { label: 'Building outline...',    badge: 'active' },
+            'writing_chapters':   { label: 'Writing chapters...',    badge: 'active' },
+            'writing_ending':     { label: 'Writing ending...',      badge: 'active' },
+            'translating':        { label: 'Translating...',         badge: 'active' },
+            'generating_images':  { label: 'Generating images...',   badge: 'active' },
+            'rendering':          { label: 'Rendering HTML...',      badge: 'active' },
+            'complete':           { label: 'Complete',               badge: 'complete' },
+            'failed':             { label: 'Failed',                 badge: 'failed' },
+        };
+
+        let pollTimer = null;
+        let isQueueMode = false;
+
+        function getFormOpts(surprise) {
+            const body = {};
+            if (!surprise) {
+                const genre = document.getElementById('genre').value;
+                const chapters = document.getElementById('chapters').value;
+                if (genre) body.genre = genre;
+                if (chapters) body.target_chapters = parseInt(chapters);
+            }
+            body.skip_images = document.getElementById('skipImages').checked;
+            body.skip_translation = document.getElementById('skipTranslation').checked;
+            return body;
+        }
+
+        async function generateSingle(surprise) {
+            const body = getFormOpts(surprise);
+            try {
+                await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                showQueue();
+            } catch (e) {
+                alert('Failed: ' + e.message);
+            }
+        }
+
+        async function generateBatch() {
+            const body = getFormOpts(false);
+            body.count = parseInt(document.getElementById('batchCount').value) || 5;
+            try {
+                const resp = await fetch('/api/batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const data = await resp.json();
+                showQueue();
+            } catch (e) {
+                alert('Failed: ' + e.message);
+            }
+        }
+
+        function generateMore() {
+            document.getElementById('formCard').style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showQueue() {
+            isQueueMode = true;
+            document.getElementById('formCard').style.display = 'none';
+            document.getElementById('queueSection').classList.add('visible');
+            if (!pollTimer) startPolling();
+            loadExistingLogs();
+            startLogStream();
+        }
+
+        function startPolling() {
+            pollQueue();
+            pollTimer = setInterval(pollQueue, 2500);
+        }
+
+        async function pollQueue() {
+            try {
+                const resp = await fetch('/api/queue');
+                const data = await resp.json();
+
+                document.getElementById('statQueued').textContent = data.queued;
+                document.getElementById('statActive').textContent = data.active;
+                document.getElementById('statDone').textContent = data.completed;
+                document.getElementById('statFailed').textContent = data.failed;
+
+                // Sort: active first, then queued, then complete, then failed
+                const order = { active: 0, queued: 1, complete: 2, failed: 3 };
+                const sorted = data.jobs.sort((a, b) => {
+                    const aGroup = a.status === 'complete' ? 'complete' : a.status === 'failed' ? 'failed' : a.status === 'queued' ? 'queued' : 'active';
+                    const bGroup = b.status === 'complete' ? 'complete' : b.status === 'failed' ? 'failed' : b.status === 'queued' ? 'queued' : 'active';
+                    return (order[aGroup] || 1) - (order[bGroup] || 1);
+                });
+
+                const listEl = document.getElementById('jobList');
+                listEl.innerHTML = sorted.map(job => {
+                    const info = STATUS_MAP[job.status] || { label: job.status, badge: 'queued' };
+                    const badgeClass = 'badge-' + info.badge;
+                    let title = job.title || job.id;
+                    let titleHtml = `<span>${title}</span>`;
+                    if (job.status === 'complete' && job.story_url) {
+                        titleHtml = `<a href="${job.story_url}" target="_blank">${title}</a>`;
+                    }
+                    let detail = info.label;
+                    if (job.error) detail = job.error.substring(0, 80);
+                    if (job.batch_id) detail += ` (${job.batch_index}/${job.batch_total})`;
+
+                    return `<div class="job-item">
+                        <span class="job-badge ${badgeClass}">${info.badge}</span>
+                        <div class="job-title">${titleHtml}</div>
+                        <div class="job-status-detail">${detail}</div>
+                    </div>`;
+                }).join('');
+
+                // Auto-refresh library when things complete
+                if (data.completed > 0) loadStories();
+
+                // Stop polling when nothing left
+                if (data.queued === 0 && data.active === 0 && isQueueMode) {
+                    // Keep polling a bit slower
+                    clearInterval(pollTimer);
+                    pollTimer = setInterval(pollQueue, 10000);
+                }
+            } catch (e) {
+                // transient error, keep polling
+            }
+        }
+
+        async function loadStories() {
+            try {
+                const resp = await fetch('/api/stories');
+                const data = await resp.json();
+                const list = document.getElementById('storiesList');
+                if (!data.stories.length) {
+                    list.innerHTML = '<p style="color:var(--muted); font-style:italic;">No stories yet. Generate your first one!</p>';
+                    return;
+                }
+                list.innerHTML = data.stories.map(s => `
+                    <div class="story-item">
+                        <div>
+                            <div class="story-item-title">${s.title}</div>
+                            <div class="story-item-sub">${s.subtitle}</div>
+                        </div>
+                        <a href="${s.url}" target="_blank">Read →</a>
+                    </div>
+                `).join('');
+            } catch (e) {
+                document.getElementById('storiesList').innerHTML = '<p style="color:var(--muted);">Could not load stories.</p>';
+            }
+        }
+
+        // ── Live Log via SSE ──────────────────────────────
+        let logSource = null;
+        function startLogStream() {
+            if (logSource) return;
+            logSource = new EventSource('/api/logs/stream');
+            const body = document.getElementById('logBody');
+            const dot = document.getElementById('logDot');
+
+            logSource.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                if (data.connected) { dot.classList.remove('idle'); return; }
+                const time = new Date(data.t * 1000).toLocaleTimeString();
+                const levelClass = data.level === 'error' ? 'error' : data.level === 'warn' ? 'warn' : '';
+                const line = document.createElement('div');
+                line.className = 'log-line';
+                line.innerHTML = `<span class="log-time">${time}</span><span class="log-job">[${data.job}]</span><span class="log-msg ${levelClass}">${escHtml(data.msg)}</span>`;
+                body.appendChild(line);
+                // Auto-scroll
+                body.scrollTop = body.scrollHeight;
+                // Keep max 300 lines in DOM
+                while (body.children.length > 300) body.removeChild(body.firstChild);
+                // Pulse the dot
+                dot.classList.remove('idle');
+            };
+            logSource.onerror = () => { dot.classList.add('idle'); };
+        }
+        function escHtml(s) {
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+
+        // Also load existing logs on queue show
+        async function loadExistingLogs() {
+            try {
+                const resp = await fetch('/api/logs?limit=200');
+                const data = await resp.json();
+                const body = document.getElementById('logBody');
+                body.innerHTML = '';
+                for (const entry of data.logs) {
+                    const time = new Date(entry.t * 1000).toLocaleTimeString();
+                    const levelClass = entry.level === 'error' ? 'error' : entry.level === 'warn' ? 'warn' : '';
+                    const line = document.createElement('div');
+                    line.className = 'log-line';
+                    line.innerHTML = `<span class="log-time">${time}</span><span class="log-job">[${entry.job}]</span><span class="log-msg ${levelClass}">${escHtml(entry.msg)}</span>`;
+                    body.appendChild(line);
+                }
+                body.scrollTop = body.scrollHeight;
+            } catch(e) {}
+        }
+
+        // On load: check if there are active jobs, auto-show queue
+        async function init() {
+            loadStories();
+            try {
+                const resp = await fetch('/api/queue');
+                const data = await resp.json();
+                if (data.jobs.length > 0) showQueue();
+            } catch(e) {}
+        }
+        init();
+    </script>
+</body>
+</html>
